@@ -1,0 +1,292 @@
+{{define "form_answer"}}
+{{template "layout" (dict "Title" .Form.Description)}}
+
+{{define "content"}}
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-6">
+      <!-- Form Header -->
+      <div class="text-center mb-5">
+        <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
+             style="width: 80px; height: 80px;">
+          <i class="bi bi-clipboard-data text-white" style="font-size: 2rem;"></i>
+        </div>
+        <h1 class="h2 mb-3">{{.Form.Description}}</h1>
+        <p class="text-muted">
+          Bitte füllen Sie das folgende Formular aus. Felder mit <span class="text-danger">*</span> sind Pflichtfelder.
+        </p>
+      </div>
+
+      <!-- Form Card -->
+      <div class="card shadow-lg border-0">
+        <div class="card-body p-4">
+          <form class="needs-validation" novalidate method="POST" action="/answer/save" id="answerForm">
+            <input type="hidden" name="formular_id" value="{{.Form.ID}}">
+
+            <!-- Submitter Information -->
+            <div class="mb-4">
+              <h5 class="mb-3">
+                <i class="bi bi-person me-2"></i>Persönliche Angaben
+              </h5>
+              <div class="form-floating">
+                <input
+                  type="text"
+                  name="submitter"
+                  id="submitter"
+                  class="form-control form-control-lg"
+                  placeholder="Ihr Name"
+                  required
+                  maxlength="100">
+                <label for="submitter">
+                  <i class="bi bi-person me-2"></i>Ihr Name <span class="text-danger">*</span>
+                </label>
+                <div class="invalid-feedback">Bitte geben Sie Ihren Namen ein.</div>
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Form Fields -->
+            <div class="mb-4">
+              <h5 class="mb-3">
+                <i class="bi bi-list-check me-2"></i>Formular-Felder
+              </h5>
+
+              {{range $index, $field := .Fields}}
+                <div class="mb-4 fade-in" style="animation-delay: {{mul $index 0.1}}s;">
+                  {{if or (eq .Type "text") (eq .Type "email") (eq .Type "number") (eq .Type "date") (eq .Type "password")}}
+                    <div class="form-floating">
+                      <input
+                        type="{{.Type}}"
+                        name="f_{{.ID}}"
+                        id="f{{.ID}}"
+                        class="form-control"
+                        placeholder="{{.Label}}"
+                        value="{{.Default.String}}"
+                        {{if eq .Type "email"}}pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"{{end}}>
+                      <label for="f{{.ID}}">
+                        {{if eq .Type "text"}}📝{{else if eq .Type "email"}}📧{{else if eq .Type "number"}}🔢{{else if eq .Type "date"}}📅{{else if eq .Type "password"}}🔒{{end}}
+                        {{.Label}}
+                      </label>
+                      {{if eq .Type "email"}}
+                        <div class="invalid-feedback">Bitte geben Sie eine gültige E-Mail-Adresse ein.</div>
+                      {{end}}
+                    </div>
+
+                  {{else if eq .Type "textarea"}}
+                    <div class="form-floating">
+                      <textarea
+                        name="f_{{.ID}}"
+                        id="f{{.ID}}"
+                        class="form-control"
+                        placeholder="{{.Label}}"
+                        style="height:120px"
+                        maxlength="1000">{{.Default.String}}</textarea>
+                      <label for="f{{.ID}}">
+                        📄 {{.Label}}
+                      </label>
+                      <div class="form-text">
+                        <span id="charCount{{.ID}}">0</span> / 1000 Zeichen
+                      </div>
+                    </div>
+
+                  {{else if eq .Type "select"}}
+                    <label for="f{{.ID}}" class="form-label fw-bold">
+                      🔽 {{.Label}}
+                    </label>
+                    <select
+                      name="f_{{.ID}}"
+                      id="f{{.ID}}"
+                      class="form-select form-select-lg">
+                      <option value="">-- Bitte wählen --</option>
+                      {{range split .Opts.String}}
+                        <option
+                          value="{{.}}"
+                          {{if and $.Default.Valid (eq . $.Default.String)}}selected{{end}}>
+                          {{.}}
+                        </option>
+                      {{end}}
+                    </select>
+
+                  {{else if eq .Type "checkboxes"}}
+                    <fieldset>
+                      <legend class="form-label fw-bold">
+                        ☑️ {{.Label}}
+                      </legend>
+                      <div class="row">
+                        {{ $fid := .ID }}
+                        {{range $optIndex, $option := split .Opts.String}}
+                          <div class="col-md-6 mb-2">
+                            <div class="form-check">
+                              <input
+                                class="form-check-input"
+                                type="checkbox"
+                                name="f_{{ $fid }}"
+                                id="f{{ $fid }}-{{ $optIndex }}"
+                                value="{{ $option }}">
+                              <label class="form-check-label" for="f{{ $fid }}-{{ $optIndex }}">
+                                {{ $option }}
+                              </label>
+                            </div>
+                          </div>
+                        {{end}}
+                      </div>
+                    </fieldset>
+                  {{end}}
+                </div>
+              {{end}}
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress mb-4" style="height: 6px;">
+              <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+
+            <!-- Submit Section -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+              <a href="/" class="btn btn-outline-secondary btn-lg">
+                <i class="bi bi-arrow-left me-2"></i>Zurück zur Übersicht
+              </a>
+              <button type="submit" class="btn btn-gradient btn-lg" id="submitBtn">
+                <i class="bi bi-check-circle me-2"></i>Formular absenden
+              </button>
+            </div>
+          </form>
+        </div>
+        
+        <!-- Form Footer -->
+        <div class="card-footer bg-light text-center py-3">
+          <small class="text-muted">
+            <i class="bi bi-shield-check me-1"></i>
+            Ihre Daten werden sicher übertragen und vertraulich behandelt.
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center py-5">
+        <div class="text-success mb-3">
+          <i class="bi bi-check-circle" style="font-size: 4rem;"></i>
+        </div>
+        <h4 class="mb-3">Vielen Dank!</h4>
+        <p class="text-muted mb-4">Ihr Formular wurde erfolgreich übermittelt.</p>
+        <a href="/" class="btn btn-primary">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "scripts"}}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Form validation
+  const form = document.getElementById('answerForm');
+  const submitBtn = document.getElementById('submitBtn');
+  
+  // Character count for textareas
+  document.querySelectorAll('textarea').forEach(textarea => {
+    const charCountElement = document.getElementById('charCount' + textarea.id.replace('f', ''));
+    if (charCountElement) {
+      textarea.addEventListener('input', function() {
+        charCountElement.textContent = this.value.length;
+        if (this.value.length > 800) {
+          charCountElement.parentElement.classList.add('text-warning');
+        } else {
+          charCountElement.parentElement.classList.remove('text-warning');
+        }
+      });
+      // Initialize count
+      charCountElement.textContent = textarea.value.length;
+    }
+  });
+  
+  // Progress tracking
+  function updateProgress() {
+    const allInputs = form.querySelectorAll('input[required], textarea, select');
+    const filledInputs = Array.from(allInputs).filter(input => {
+      if (input.type === 'checkbox') {
+        const name = input.name;
+        return form.querySelector(`input[name="${name}"]:checked`);
+      }
+      return input.value.trim() !== '';
+    });
+    
+    const progress = Math.round((filledInputs.length / allInputs.length) * 100);
+    const progressBar = document.querySelector('.progress-bar');
+    progressBar.style.width = progress + '%';
+    progressBar.setAttribute('aria-valuenow', progress);
+    
+    if (progress === 100) {
+      progressBar.classList.add('bg-success');
+    } else {
+      progressBar.classList.remove('bg-success');
+    }
+  }
+  
+  // Add event listeners to all form inputs
+  form.addEventListener('input', updateProgress);
+  form.addEventListener('change', updateProgress);
+  
+  // Initial progress update
+  updateProgress();
+  
+  // Form submission
+  form.addEventListener('submit', function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    
+    if (form.checkValidity()) {
+      // Show loading state
+      submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Wird gesendet...';
+      submitBtn.disabled = true;
+      
+      // Simulate form submission (replace with actual submission)
+      setTimeout(() => {
+        // In real implementation, you would submit the form here
+        form.submit();
+      }, 1000);
+    }
+    
+    form.classList.add('was-validated');
+  });
+  
+  // Smooth scroll to first error
+  form.addEventListener('invalid', function(event) {
+    event.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, true);
+  
+  // Add fade-in animation
+  const formElements = document.querySelectorAll('.fade-in');
+  formElements.forEach((element, index) => {
+    element.style.opacity = '0';
+    element.style.transform = 'translateY(20px)';
+    
+    setTimeout(() => {
+      element.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+      element.style.opacity = '1';
+      element.style.transform = 'translateY(0)';
+    }, index * 100);
+  });
+  
+  // Enhanced form interactions
+  document.querySelectorAll('.form-control, .form-select').forEach(input => {
+    input.addEventListener('focus', function() {
+      this.parentElement.classList.add('shadow-sm');
+    });
+    
+    input.addEventListener('blur', function() {
+      this.parentElement.classList.remove('shadow-sm');
+    });
+  });
+});
+</script>
+{{end}}
+
+{{end}}

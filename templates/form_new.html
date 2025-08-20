@@ -1,0 +1,40 @@
+<!-- templates/form_new.html -->
+{{define "form_new"}}
+{{template "header" .}}
+<h1 class="mb-3">Neues Formular erstellen</h1>
+<form method="POST" action="/form/save">
+  <div class="mb-3">
+    <label class="form-label">Beschreibung</label>
+    <input type="text" name="beschreibung" class="form-control" required>
+  </div>
+  <h5>Felder</h5>
+  <div class="row fw-bold mb-2">
+    <div class="col-2">Typ</div>
+    <div class="col-3">Bezeichnung</div>
+    <div class="col-3">Standardwert</div>
+    <div class="col-4">Optionen (CSV)</div>
+  </div>
+  {{range .Slots}}
+  <div class="row mb-2">
+    <div class="col-2">
+      <select name="typ" class="form-select">
+        <option value="text">Text</option>
+        <option value="textarea">Textarea</option>
+        <option value="select">Auswahl</option>
+        <option value="checkboxes">Checkboxes</option>
+        <option value="date">Datum</option>
+        <option value="number">Zahl</option>
+        <option value="email">eMail</option>
+        <option value="password">Passwort</option>
+      </select>
+    </div>
+    <div class="col-3"><input type="text" name="bezeichnung" class="form-control" placeholder="Bezeichnung"></div>
+    <div class="col-3"><input type="text" name="default" class="form-control" placeholder="Standardwert"></div>
+    <div class="col-4"><input type="text" name="optionen" class="form-control" placeholder="Option1,Option2,..."></div>
+  </div>
+  {{end}}
+  <button type="submit" class="btn btn-primary">Speichern</button>
+  <a href="/" class="btn btn-secondary">Abbrechen</a>
+</form>
+{{template "footer" .}}
+{{end}}

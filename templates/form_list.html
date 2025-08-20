@@ -1,0 +1,25 @@
+<!-- templates/form_list.html -->
+{{define "form_list"}}
+{{template "header" .}}
+<h1 class="mb-3">Formulare</h1>
+<a href="/form/new" class="btn btn-primary mb-3">Neues Formular</a>
+<table class="table table-striped">
+  <thead>
+    <tr><th>#</th><th>Beschreibung</th><th>Erstellt</th><th>Aktionen</th></tr>
+  </thead>
+  <tbody>
+    {{range .Forms}}
+    <tr>
+      <td>{{.ID}}</td>
+      <td>{{.Description}}</td>
+      <td>{{.CreatedAt.Format "02.01.2006 15:04"}}</td>
+      <td>
+        <a href="/form/{{.ID}}" class="btn btn-sm btn-success">Ausfüllen</a>
+        <a href="/answers/{{.ID}}" class="btn btn-sm btn-info">Antworten</a>
+      </td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{template "footer" .}}
+{{end}}

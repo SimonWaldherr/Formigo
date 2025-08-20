@@ -1,0 +1,490 @@
+{{define "answer_list"}}
+{{template "layout" (dict "Title" "Antworten")}}
+
+{{define "content"}}
+<div class="container my-5">
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="/">Formulare</a></li>
+          <li class="breadcrumb-item active">{{.Form.Description}}</li>
+        </ol>
+      </nav>
+      
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h1 class="h2 mb-2">
+            <i class="bi bi-bar-chart me-2"></i>Antworten: {{.Form.Description}}
+          </h1>
+          <p class="text-muted mb-0">
+            Formular erstellt am {{.Form.CreatedAt.Format "02.01.2006 um 15:04"}} Uhr
+          </p>
+        </div>
+        <div class="text-end">
+          <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+              <i class="bi bi-download me-2"></i>Export
+            </button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#" onclick="exportCSV()">
+                <i class="bi bi-filetype-csv me-2"></i>Als CSV
+              </a></li>
+              <li><a class="dropdown-item" href="#" onclick="exportJSON()">
+                <i class="bi bi-filetype-json me-2"></i>Als JSON
+              </a></li>
+              <li><a class="dropdown-item" href="#" onclick="printReport()">
+                <i class="bi bi-printer me-2"></i>Drucken
+              </a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card bg-primary text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h4 class="mb-0">{{len .Answers}}</h4>
+              <p class="mb-0">Antworten</p>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-people" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h4 class="mb-0">{{len .Fields}}</h4>
+              <p class="mb-0">Felder</p>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-list-check" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-info text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h4 class="mb-0" id="responseRate">--</h4>
+              <p class="mb-0">Completion Rate</p>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-graph-up" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card bg-warning text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <div>
+              <h4 class="mb-0" id="avgTime">--</h4>
+              <p class="mb-0">Ø Zeit</p>
+            </div>
+            <div class="align-self-center">
+              <i class="bi bi-clock" style="font-size: 2rem;"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{if .Answers}}
+    <!-- Filters and Search -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-search"></i></span>
+              <input type="text" class="form-control" id="searchAnswers" placeholder="In Antworten suchen...">
+            </div>
+          </div>
+          <div class="col-md-3">
+            <select class="form-select" id="sortAnswers">
+              <option value="newest">Neueste zuerst</option>
+              <option value="oldest">Älteste zuerst</option>
+              <option value="user">Nach Benutzer</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <input type="date" class="form-control" id="filterDate" title="Nach Datum filtern">
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+              <i class="bi bi-arrow-clockwise me-1"></i>Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Toggle -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0">
+        <span id="visibleCount">{{len .Answers}}</span> von {{len .Answers}} Antworten
+      </h5>
+      <div class="btn-group" role="group">
+        <input type="radio" class="btn-check" name="viewMode" id="tableView" autocomplete="off" checked>
+        <label class="btn btn-outline-primary" for="tableView">
+          <i class="bi bi-table me-1"></i>Tabelle
+        </label>
+        <input type="radio" class="btn-check" name="viewMode" id="cardView" autocomplete="off">
+        <label class="btn btn-outline-primary" for="cardView">
+          <i class="bi bi-grid me-1"></i>Karten
+        </label>
+      </div>
+    </div>
+
+    <!-- Table View -->
+    <div id="tableViewContainer" class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th scope="col">
+              <i class="bi bi-person me-1"></i>Benutzer
+            </th>
+            <th scope="col">
+              <i class="bi bi-calendar me-1"></i>Zeitpunkt
+            </th>
+            {{range .Fields}}
+            <th scope="col" class="text-nowrap">{{.Label}}</th>
+            {{end}}
+            <th scope="col">Aktionen</th>
+          </tr>
+        </thead>
+        <tbody id="answersTableBody">
+          {{range .Answers}}
+          <tr class="answer-row fade-in" 
+              data-user="{{.User}}" 
+              data-date="{{.Time.Format "2006-01-02"}}"
+              data-timestamp="{{.Time.Unix}}">
+            <td>
+              <div class="d-flex align-items-center">
+                <div class="bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2"
+                     style="width: 32px; height: 32px; font-size: 0.8rem;">
+                  {{slice .User 0 1 | upper}}
+                </div>
+                <strong>{{.User}}</strong>
+              </div>
+            </td>
+            <td>
+              <small class="text-muted">{{.Time.Format "02.01.2006"}}</small><br>
+              <small class="text-muted">{{.Time.Format "15:04"}} Uhr</small>
+            </td>
+            {{$answer := .}}
+            {{range $.Fields}}
+            <td>
+              {{$value := index $answer.Values .ID}}
+              {{if $value}}
+                <span class="badge bg-light text-dark" title="{{$value}}">
+                  {{if gt (len $value) 30}}
+                    {{slice $value 0 30}}...
+                  {{else}}
+                    {{$value}}
+                  {{end}}
+                </span>
+              {{else}}
+                <span class="text-muted">-</span>
+              {{end}}
+            </td>
+            {{end}}
+            <td>
+              <button class="btn btn-sm btn-outline-primary" onclick="viewAnswer({{.User | js}}, {{.Values | js}})">
+                <i class="bi bi-eye"></i>
+              </button>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Card View -->
+    <div id="cardViewContainer" style="display: none;">
+      <div class="row" id="answersCardContainer">
+        {{range .Answers}}
+        <div class="col-lg-6 mb-4 answer-card fade-in" 
+             data-user="{{.User}}" 
+             data-date="{{.Time.Format "2006-01-02"}}"
+             data-timestamp="{{.Time.Unix}}">
+          <div class="card h-100">
+            <div class="card-header bg-light">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                  <div class="bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2"
+                       style="width: 40px; height: 40px;">
+                    {{slice .User 0 1 | upper}}
+                  </div>
+                  <div>
+                    <h6 class="mb-0">{{.User}}</h6>
+                    <small class="text-muted">{{.Time.Format "02.01.2006 15:04"}} Uhr</small>
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-outline-primary" onclick="viewAnswer({{.User | js}}, {{.Values | js}})">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              {{$answer := .}}
+              {{range $.Fields}}
+                {{$value := index $answer.Values .ID}}
+                {{if $value}}
+                <div class="mb-2">
+                  <strong class="text-muted">{{.Label}}:</strong><br>
+                  <span>{{$value}}</span>
+                </div>
+                {{end}}
+              {{end}}
+            </div>
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </div>
+
+  {{else}}
+    <!-- Empty State -->
+    <div class="text-center py-5">
+      <i class="bi bi-inbox display-1 text-muted mb-4"></i>
+      <h3 class="text-muted mb-3">Noch keine Antworten vorhanden</h3>
+      <p class="text-muted mb-4">Teilen Sie den Link zu diesem Formular, um Antworten zu erhalten.</p>
+      <div class="d-flex justify-content-center gap-3">
+        <a href="/form/{{.Form.ID}}" class="btn btn-primary">
+          <i class="bi bi-pencil-square me-2"></i>Formular ausfüllen
+        </a>
+        <button class="btn btn-outline-primary" onclick="shareForm()">
+          <i class="bi bi-share me-2"></i>Formular teilen
+        </button>
+      </div>
+    </div>
+  {{end}}
+</div>
+
+<!-- Answer Detail Modal -->
+<div class="modal fade" id="answerModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-person me-2"></i>Antwort-Details
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="answerModalBody">
+        <!-- Content will be populated by JavaScript -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Schließen</button>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "scripts"}}
+<script>
+// Global data
+const answers = {{.Answers | js}};
+const fields = {{.Fields | js}};
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Initialize view
+  updateStats();
+  
+  // View mode toggle
+  document.querySelectorAll('input[name="viewMode"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+      if (this.id === 'tableView') {
+        document.getElementById('tableViewContainer').style.display = 'block';
+        document.getElementById('cardViewContainer').style.display = 'none';
+      } else {
+        document.getElementById('tableViewContainer').style.display = 'none';
+        document.getElementById('cardViewContainer').style.display = 'block';
+      }
+    });
+  });
+  
+  // Search functionality
+  const searchInput = document.getElementById('searchAnswers');
+  if (searchInput) {
+    searchInput.addEventListener('input', filterAnswers);
+  }
+  
+  // Sort functionality
+  const sortSelect = document.getElementById('sortAnswers');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', sortAnswers);
+  }
+  
+  // Date filter
+  const dateFilter = document.getElementById('filterDate');
+  if (dateFilter) {
+    dateFilter.addEventListener('change', filterAnswers);
+  }
+  
+  // Add animation to rows
+  const rows = document.querySelectorAll('.fade-in');
+  rows.forEach((row, index) => {
+    row.style.animationDelay = `${index * 0.05}s`;
+  });
+});
+
+function updateStats() {
+  // Calculate completion rate
+  const totalFields = fields.length;
+  let totalCompleted = 0;
+  
+  answers.forEach(answer => {
+    const completedFields = Object.keys(answer.Values).filter(key => answer.Values[key] && answer.Values[key].trim() !== '').length;
+    totalCompleted += completedFields;
+  });
+  
+  const completionRate = answers.length > 0 ? Math.round((totalCompleted / (answers.length * totalFields)) * 100) : 0;
+  document.getElementById('responseRate').textContent = completionRate + '%';
+  
+  // Calculate average time (mock data)
+  document.getElementById('avgTime').textContent = '~3 Min';
+}
+
+function filterAnswers() {
+  const searchTerm = document.getElementById('searchAnswers').value.toLowerCase();
+  const dateFilter = document.getElementById('filterDate').value;
+  
+  const tableRows = document.querySelectorAll('#answersTableBody .answer-row');
+  const cardItems = document.querySelectorAll('#answersCardContainer .answer-card');
+  
+  let visibleCount = 0;
+  
+  // Filter table rows
+  tableRows.forEach(row => {
+    const user = row.dataset.user.toLowerCase();
+    const date = row.dataset.date;
+    const text = row.textContent.toLowerCase();
+    
+    const matchesSearch = searchTerm === '' || user.includes(searchTerm) || text.includes(searchTerm);
+    const matchesDate = dateFilter === '' || date === dateFilter;
+    
+    if (matchesSearch && matchesDate) {
+      row.style.display = '';
+      visibleCount++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  
+  // Filter cards
+  cardItems.forEach(card => {
+    const user = card.dataset.user.toLowerCase();
+    const date = card.dataset.date;
+    const text = card.textContent.toLowerCase();
+    
+    const matchesSearch = searchTerm === '' || user.includes(searchTerm) || text.includes(searchTerm);
+    const matchesDate = dateFilter === '' || date === dateFilter;
+    
+    if (matchesSearch && matchesDate) {
+      card.style.display = '';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+  
+  document.getElementById('visibleCount').textContent = visibleCount;
+}
+
+function sortAnswers() {
+  const sortBy = document.getElementById('sortAnswers').value;
+  const tableBody = document.getElementById('answersTableBody');
+  const cardContainer = document.getElementById('answersCardContainer');
+  
+  // Sort table rows
+  const tableRows = Array.from(tableBody.querySelectorAll('.answer-row'));
+  const cardItems = Array.from(cardContainer.querySelectorAll('.answer-card'));
+  
+  const sortFunction = (a, b) => {
+    if (sortBy === 'newest') {
+      return parseInt(b.dataset.timestamp) - parseInt(a.dataset.timestamp);
+    } else if (sortBy === 'oldest') {
+      return parseInt(a.dataset.timestamp) - parseInt(b.dataset.timestamp);
+    } else if (sortBy === 'user') {
+      return a.dataset.user.localeCompare(b.dataset.user);
+    }
+  };
+  
+  tableRows.sort(sortFunction);
+  cardItems.sort(sortFunction);
+  
+  tableRows.forEach(row => tableBody.appendChild(row));
+  cardItems.forEach(card => cardContainer.appendChild(card));
+}
+
+function resetFilters() {
+  document.getElementById('searchAnswers').value = '';
+  document.getElementById('filterDate').value = '';
+  document.getElementById('sortAnswers').value = 'newest';
+  filterAnswers();
+  sortAnswers();
+}
+
+function viewAnswer(user, values) {
+  const modalBody = document.getElementById('answerModalBody');
+  let content = `<h6 class="mb-3">Benutzer: ${user}</h6>`;
+  
+  fields.forEach(field => {
+    const value = values[field.ID] || '-';
+    content += `
+      <div class="mb-3">
+        <label class="form-label fw-bold">${field.Label}</label>
+        <div class="p-2 bg-light rounded">${value}</div>
+      </div>
+    `;
+  });
+  
+  modalBody.innerHTML = content;
+  new bootstrap.Modal(document.getElementById('answerModal')).show();
+}
+
+function exportCSV() {
+  // Implementation would go here
+  alert('CSV Export wird implementiert...');
+}
+
+function exportJSON() {
+  // Implementation would go here
+  alert('JSON Export wird implementiert...');
+}
+
+function printReport() {
+  window.print();
+}
+
+function shareForm() {
+  const url = `${window.location.origin}/form/{{.Form.ID}}`;
+  navigator.clipboard.writeText(url).then(() => {
+    alert('Formular-Link wurde in die Zwischenablage kopiert!');
+  });
+}
+</script>
+{{end}}
+
+{{end}}

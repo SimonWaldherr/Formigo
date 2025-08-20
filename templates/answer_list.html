@@ -1,0 +1,24 @@
+<!-- templates/answer_list.html -->
+{{define "answer_list"}}
+{{template "header" .}}
+<h1 class="mb-3">Antworten zu {{.Form.Description}}</h1>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>#</th><th>User</th><th>Zeitpunkt</th>{{range .Fields}}<th>{{.Label}}</th>{{end}}
+    </tr>
+  </thead>
+  <tbody>
+    {{range $i, $a := .Answers}}
+    <tr>
+      <td>{{$i | add1}}</td>
+      <td>{{$a.User}}</td>
+      <td>{{$a.Time.Format "02.01.2006 15:04"}}</td>
+      {{range $.Fields}}<td>{{index $a.Values .ID}}</td>{{end}}
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+<a href="/" class="btn btn-secondary">Zurück</a>
+{{template "footer" .}}
+{{end}}

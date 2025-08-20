@@ -1,0 +1,170 @@
+{{define "form_new"}}
+{{template "header" .}}
+
+<main class="container my-5 flex-shrink-0">
+  <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-8">
+      <div class="card shadow-lg border-0 fade-in">
+        <div class="card-header py-4" style="background: var(--formigo-gradient); color: white;">
+          <div class="text-center">
+            <h1 class="h3 mb-0"><i class="bi bi-plus-circle me-2"></i>Neues Formular erstellen</h1>
+            <p class="mb-0 opacity-75">Erstellen Sie ein benutzerdefiniertes Formular mit verschiedenen Feldtypen</p>
+          </div>
+        </div>
+        <div class="card-body p-4">
+          <form method="POST" action="/form/save" id="formBuilder" class="needs-validation" novalidate>
+            <!-- Form Description -->
+            <div class="mb-4">
+              <label for="beschreibung" class="form-label fw-bold">
+                <i class="bi bi-file-text me-2"></i>Formular-Beschreibung
+              </label>
+              <input 
+                type="text" 
+                name="beschreibung" 
+                id="beschreibung"
+                class="form-control form-control-lg" 
+                placeholder="z.B. Kundenfeedback, Umfrage, Kontaktformular..."
+                required
+                maxlength="200">
+              <div class="form-text">Geben Sie eine aussagekräftige Beschreibung für Ihr Formular ein</div>
+              <div class="invalid-feedback">Bitte geben Sie eine Beschreibung ein.</div>
+            </div>
+
+            <!-- Fields Section -->
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0"><i class="bi bi-list-ul me-2"></i>Formular-Felder</h4>
+              </div>
+
+              <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                <strong>Tipp:</strong> Lassen Sie die Bezeichnung leer, um ein Feld zu überspringen. 
+                Bei Auswahl-Feldern geben Sie die Optionen durch Kommas getrennt ein.
+              </div>
+
+              <div id="fieldsContainer">
+                {{range .Slots}}
+                <div class="field-row card mb-3">
+                  <div class="card-body">
+                    <div class="row g-3">
+                      <div class="col-md-3">
+                        <label class="form-label fw-bold">Feldtyp</label>
+                        <select name="typ" class="form-select field-type" onchange="updateFieldOptions(this)">
+                          <option value="text">📝 Text</option>
+                          <option value="textarea">📄 Mehrzeiliger Text</option>
+                          <option value="select">🔽 Auswahlliste</option>
+                          <option value="checkboxes">☑️ Checkboxen</option>
+                          <option value="date">📅 Datum</option>
+                          <option value="number">🔢 Zahl</option>
+                          <option value="email">📧 E-Mail</option>
+                          <option value="password">🔒 Passwort</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label fw-bold">Bezeichnung</label>
+                        <input 
+                          type="text" 
+                          name="bezeichnung" 
+                          class="form-control field-label" 
+                          placeholder="z.B. Name, E-Mail, Bewertung...">
+                      </div>
+                      <div class="col-md-3">
+                        <label class="form-label fw-bold">Standardwert</label>
+                        <input 
+                          type="text" 
+                          name="default" 
+                          class="form-control" 
+                          placeholder="Optional">
+                      </div>
+                      <div class="col-md-2">
+                        <label class="form-label fw-bold options-label" style="display: none;">Optionen</label>
+                        <input 
+                          type="text" 
+                          name="optionen" 
+                          class="form-control options-input" 
+                          placeholder="Option1,Option2,..."
+                          style="display: none;">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {{end}}
+              </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="d-flex justify-content-between align-items-center">
+              <a href="/" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Abbrechen
+              </a>
+              <button type="submit" class="btn btn-gradient" id="saveBtn">
+                <i class="bi bi-check-circle me-2"></i>Formular speichern
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// Form validation
+(function() {
+  'use strict';
+  window.addEventListener('load', function() {
+    var form = document.getElementById('formBuilder');
+    form.addEventListener('submit', function(event) {
+      if (form.checkValidity() === false) {
+        event.preventDefault();
+        event.stopPropagation();
+      } else {
+        // Check if at least one field has a label
+        const labels = document.querySelectorAll('.field-label');
+        const hasValidField = Array.from(labels).some(input => input.value.trim() !== '');
+        
+        if (!hasValidField) {
+          event.preventDefault();
+          event.stopPropagation();
+          alert('Bitte geben Sie mindestens ein Feld mit einer Bezeichnung an.');
+          return;
+        }
+        
+        // Show loading state
+        const saveBtn = document.getElementById('saveBtn');
+        saveBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Speichere...';
+        saveBtn.disabled = true;
+      }
+      form.classList.add('was-validated');
+    });
+  });
+})();
+
+function updateFieldOptions(selectElement) {
+  const fieldRow = selectElement.closest('.field-row');
+  const optionsLabel = fieldRow.querySelector('.options-label');
+  const optionsInput = fieldRow.querySelector('.options-input');
+  const fieldType = selectElement.value;
+  
+  if (fieldType === 'select' || fieldType === 'checkboxes') {
+    optionsLabel.style.display = 'block';
+    optionsInput.style.display = 'block';
+    optionsInput.required = true;
+  } else {
+    optionsLabel.style.display = 'none';
+    optionsInput.style.display = 'none';
+    optionsInput.required = false;
+    optionsInput.value = '';
+  }
+}
+
+// Initialize field options visibility on page load
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.field-type').forEach(select => {
+    updateFieldOptions(select);
+  });
+});
+</script>
+
+{{template "footer" .}}
+{{end}}
